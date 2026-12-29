@@ -358,7 +358,9 @@ data class ProgressNode(
     val thumbColorHex: String? = null,
     val thumbImageSource: ImageSource? = null,
     override val showIf: NodeCondition = NodeCondition.Always,
-    override val onClick: ButtonAction? = null
+    override val onClick: ButtonAction? = null,
+    /** Experimental tap-to-seek for percentage-based media progress. */
+    val seekEnabled: Boolean = false
 ) : CustomWidgetNode
 
 @Serializable

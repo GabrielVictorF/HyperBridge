@@ -1186,9 +1186,12 @@ private fun ProgressTabContent(
             color = MaterialTheme.colorScheme.primary
         )
 
-        val isBattery = node.valueTemplate == "{device.battery}"
-        val isNotif = node.valueTemplate == "{notif.progress}"
-        val isMedia = node.valueTemplate == "{media.progress}"
+        val progressTemplate = node.bindings[BindableProperty.PROGRESS_VALUE.key]
+            ?.takeIf { it.isNotBlank() }
+            ?: node.valueTemplate
+        val isBattery = progressTemplate == "{device.battery}"
+        val isNotif = progressTemplate == "{notif.progress}"
+        val isMedia = progressTemplate.trim() == "{media.progress}"
 
         val linkedIcon = when {
             isBattery -> Icons.Rounded.BatteryChargingFull
@@ -1256,6 +1259,19 @@ private fun ProgressTabContent(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+
+        if (isMedia && node.style == ProgressStyle.LINEAR && node.mode != ProgressIndicatorMode.CIRCLE) {
+            LabelledSwitch(
+                label = stringResource(R.string.studio_progress_seek_enabled),
+                checked = node.seekEnabled,
+                onCheckedChange = { onChange(node.copy(seekEnabled = it)) }
+            )
+            Text(
+                text = stringResource(R.string.studio_progress_seek_hint),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         // Progress Mode selector (Line, Circle, Divided, Wave)

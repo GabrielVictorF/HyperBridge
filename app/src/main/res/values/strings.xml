@@ -2193,4 +2193,7 @@
     <string name="design_share_customize_placeholders">Customize Placeholders</string>
     <string name="design_share_include_placeholders_title">Include preview placeholders</string>
     <string name="design_share_include_placeholders_desc">Bundle configured placeholder texts, media, and images inside the exported package</string>
+    <string name="studio_progress_seek_enabled">Tap to seek (experimental)</string>
+    <string name="studio_progress_seek_hint">Tap one of ten zones to seek in media. Requires media session support.</string>
+    <string name="studio_progress_seek_to">Seek to %1$d%%</string>
 </resources>

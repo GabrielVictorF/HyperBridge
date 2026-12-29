@@ -2069,4 +2069,7 @@
     <string name="design_share_customize_placeholders">Personalizar marcadores</string>
     <string name="design_share_include_placeholders_title">Incluir marcadores de vista previa</string>
     <string name="design_share_include_placeholders_desc">Guarda los textos, multimedia e imágenes de ejemplo dentro del paquete exportado</string>
+    <string name="studio_progress_seek_enabled">Tocar para avanzar o retroceder (experimental)</string>
+    <string name="studio_progress_seek_hint">Toca una de las diez zonas para mover la reproducción. Requiere soporte del reproductor.</string>
+    <string name="studio_progress_seek_to">Ir a %1$d%%</string>
 </resources>

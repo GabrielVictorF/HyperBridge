@@ -157,7 +157,7 @@ class CustomWidgetRenderer(
             is LayoutContainer -> renderContainer(doc, node, ctx, bridgeId, intents, scaleX, islandWidthDp)
             is TextNode -> renderText(doc, node, ctx, scaleX)
             is ImageNode -> renderImage(doc, node, ctx, scaleX)
-            is ProgressNode -> renderProgress(doc, node, ctx, scaleX)
+            is ProgressNode -> renderProgress(doc, node, ctx, bridgeId, intents, scaleX)
             is ButtonNode -> renderButton(doc, node, bridgeId, intents, ctx, scaleX)
             is ShapeNode -> renderShape(node, ctx, scaleX)
         }
@@ -896,9 +896,26 @@ class CustomWidgetRenderer(
         return output
     }
 
-    private fun renderProgress(doc: CustomWidgetDocument, node: ProgressNode, ctx: VariableContext, scaleX: Float = 1f): RemoteViews {
-        val rv = RemoteViews(context.packageName, R.layout.layout_widget_node_progress_linear)
+    private fun renderProgress(
+        doc: CustomWidgetDocument,
+        node: ProgressNode,
+        ctx: VariableContext,
+        bridgeId: Int?,
+        intents: WidgetActionIntents,
+        scaleX: Float = 1f
+    ): RemoteViews {
         val isCircular = node.style == ProgressStyle.RING || node.mode == ProgressIndicatorMode.CIRCLE
+        val template = node.bindings[BindableProperty.PROGRESS_VALUE.key]?.takeIf { it.isNotBlank() }
+            ?: node.valueTemplate
+        val seekTarget = if (node.seekEnabled && !isCircular &&
+            template.trim() == "{media.progress}") {
+            MediaSeekTarget.capture(context, intents.mediaSessionToken, ctx.notifPackage)
+        } else null
+        val rv = RemoteViews(
+            context.packageName,
+            if (seekTarget != null) R.layout.layout_widget_node_progress_seek
+            else R.layout.layout_widget_node_progress_linear
+        )
         val rawWidthDp = resolveInt(node, BindableProperty.BOUNDS_WIDTH, node.bounds.widthDp, ctx) ?: (if (isCircular) 36 else 64)
         val heightDp = resolveInt(node, BindableProperty.BOUNDS_HEIGHT, node.bounds.heightDp, ctx) ?: (if (isCircular) 36 else 8)
         val effectiveWidthDp = when {
@@ -1145,8 +1162,61 @@ class CustomWidgetRenderer(
             }
         }
 
-        rv.setImageViewBitmap(R.id.node_progress, bitmap)
+        rv.setImageViewBitmap(
+            if (seekTarget != null) R.id.node_progress_seek_image else R.id.node_progress,
+            bitmap
+        )
+        if (seekTarget != null) {
+            bindMediaSeekZones(rv, doc, node, bridgeId, seekTarget)
+        }
         return rv
+    }
+
+    /** RemoteViews exposes click actions, not pointer coordinates. Ten equal touch zones
+     * preserve the artwork and map taps to their segment midpoints (5% ... 95%). */
+    private fun bindMediaSeekZones(
+        rv: RemoteViews,
+        doc: CustomWidgetDocument,
+        node: ProgressNode,
+        bridgeId: Int?,
+        target: MediaSeekTarget
+    ) {
+        val zoneIds = intArrayOf(
+            R.id.node_progress_seek_0, R.id.node_progress_seek_1,
+            R.id.node_progress_seek_2, R.id.node_progress_seek_3,
+            R.id.node_progress_seek_4, R.id.node_progress_seek_5,
+            R.id.node_progress_seek_6, R.id.node_progress_seek_7,
+            R.id.node_progress_seek_8, R.id.node_progress_seek_9
+        )
+        zoneIds.forEachIndexed { index, viewId ->
+            val percent = MediaSeekZones.midpointPercent(index)
+            val intent = Intent(context, WidgetActionReceiver::class.java).apply {
+                action = WidgetActionReceiver.ACTION_MEDIA_SEEK
+                // Extras do not define PendingIntent identity; include all zone identifiers.
+                data = android.net.Uri.Builder()
+                    .scheme("hyperbridge")
+                    .authority("widget-seek")
+                    .appendPath(doc.id)
+                    .appendPath(node.id)
+                    .appendPath(bridgeId?.toString() ?: "preview")
+                    .appendPath(percent.toString())
+                    .build()
+                putExtra(WidgetActionReceiver.EXTRA_MEDIA_TOKEN, target.token)
+                putExtra(WidgetActionReceiver.EXTRA_MEDIA_PACKAGE, target.packageName)
+                putExtra(WidgetActionReceiver.EXTRA_MEDIA_ID, target.mediaId)
+                putExtra(WidgetActionReceiver.EXTRA_MEDIA_TITLE, target.title)
+                putExtra(WidgetActionReceiver.EXTRA_MEDIA_DURATION, target.durationMs)
+                putExtra(WidgetActionReceiver.EXTRA_SEEK_PERCENT, percent)
+            }
+            val pending = PendingIntent.getBroadcast(
+                context,
+                "${doc.id}/${node.id}/${bridgeId ?: 0}/seek/$percent".hashCode(),
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            rv.setOnClickPendingIntent(viewId, pending)
+            rv.setContentDescription(viewId, context.getString(R.string.studio_progress_seek_to, percent))
+        }
     }
 
     private fun drawProgressThumb(

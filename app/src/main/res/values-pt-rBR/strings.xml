@@ -1974,4 +1974,7 @@
     <string name="design_share_customize_placeholders">Customize Placeholders</string>
     <string name="design_share_include_placeholders_title">Include preview placeholders</string>
     <string name="design_share_include_placeholders_desc">Bundle configured placeholder texts, media, and images inside the exported package</string>
+    <string name="studio_progress_seek_enabled">Tocar para avançar ou voltar (experimental)</string>
+    <string name="studio_progress_seek_hint">Toque em uma das dez zonas para mudar a posição da música. Requer suporte do player.</string>
+    <string name="studio_progress_seek_to">Ir para %1$d%%</string>
 </resources>

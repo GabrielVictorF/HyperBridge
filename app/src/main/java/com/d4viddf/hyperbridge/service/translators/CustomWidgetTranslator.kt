@@ -189,7 +189,10 @@ class CustomWidgetTranslator(
         val intents = WidgetActionIntents(
             notificationActions = actions.map { it.actionIntent },
             inlineReply = replyAction?.actionIntent,
-            smartActions = smartActions
+            smartActions = smartActions,
+            mediaSessionToken = runCatching {
+                extras.getParcelable(Notification.EXTRA_MEDIA_SESSION, android.media.session.MediaSession.Token::class.java)
+            }.getOrNull()
         )
 
         val bridgeId = picKey.removePrefix("pic_").toIntOrNull()

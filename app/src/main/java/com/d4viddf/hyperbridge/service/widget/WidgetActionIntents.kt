@@ -1,6 +1,7 @@
 package com.d4viddf.hyperbridge.service.widget
 
 import android.app.PendingIntent
+import android.media.session.MediaSession
 
 /**
  * The tappable things a notification brings with it, handed to [CustomWidgetRenderer] so a design
@@ -13,5 +14,7 @@ data class WidgetActionIntents(
     val notificationActions: List<PendingIntent?> = emptyList(),
     val inlineReply: PendingIntent? = null,
     /** Keyed by Smart Action type name: OTP, URL, PHONE, TRACKING. */
-    val smartActions: Map<String, PendingIntent> = emptyMap()
+    val smartActions: Map<String, PendingIntent> = emptyMap(),
+    /** Session associated with this notification, never the globally active player. */
+    val mediaSessionToken: MediaSession.Token? = null
 )
